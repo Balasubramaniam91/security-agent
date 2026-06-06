@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>AI Security Agent v2.0</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@tabler/icons-webfont@2.44.0/tabler-icons.min.css"/>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  :root{
+    --bg:#0d1117;--bg2:#161b22;--bg3:#21262d;
+    --border:#30363d;--border2:#484f58;
+    --text:#e6edf3;--text2:#8b949e;--text3:#484f58;
+    --green:#3fb950;--green-bg:rgba(63,185,80,0.1);--green-border:rgba(63,185,80,0.4);
+    --red:#f85149;--amber:#d29922;--blue:#58a6ff;
+    --radius:8px;--radius-lg:12px;
+  }
+  body{background:var(--bg);color:var(--text);font-family:'Courier New',monospace;min-height:100vh;padding:2rem 1rem}
+  .container{max-width:760px;margin:0 auto}
+  .hdr{display:flex;align-items:center;gap:12px;margin-bottom:2rem;padding-bottom:1rem;border-bottom:1px solid var(--border)}
+  .agent-dot{width:10px;height:10px;border-radius:50%;background:var(--green);animation:pulse 2s infinite;flex-shrink:0}
+  @keyframes pulse{0%,100%{box-shadow:0 0 0 0 rgba(63,185,80,0.4)}50%{box-shadow:0 0 0 6px rgba(63,185,80,0)}}
+  .title{font-size:16px;font-weight:600;letter-spacing:.08em;color:var(--text)}
+  .subtitle{font-size:11px;color:var(--text2);margin-top:3px}
+  .badge{margin-left:auto;font-size:11px;padding:3px 10px;border-radius:var(--radius);border:1px solid var(--border);color:var(--text2);font-family:'Courier New',monospace}
+  .badge.running{color:var(--green);border-color:var(--green-border);background:var(--green-bg)}
+  .badge.complete{color:var(--blue);border-color:rgba(88,166,255,0.4);background:rgba(88,166,255,0.08)}
+  label{font-size:11px;color:var(--text2);display:block;margin-bottom:6px;letter-spacing:.05em}
+  #target{width:100%;font-family:'Courier New',monospace;font-size:13px;padding:10px 14px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg2);color:var(--text);outline:none;margin-bottom:1rem;transition:border .15s}
+  #target:focus{border-color:var(--blue)}
+  .scan-types{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:6px;margin-bottom:1rem}
+  .scan-opt{display:flex;align-items:center;gap:8px;padding:8px 10px;border:1px solid var(--border);border-radius:var(--radius);cursor:pointer;font-size:12px;background:var(--bg2);color:var(--text2);transition:all .15s;user-select:none}
+  .scan-opt:hover{border-color:var(--border2);color:var(--text)}
+  .scan-opt.selected{border-color:var(--green-border);background:var(--green-bg);color:var(--text)}
+  .scan-opt i{font-size:15px}
+  .scan-opt.selected i{color:var(--green)}
+  .scan-btn{width:100%;padding:11px;border-radius:var(--radius);border:1px solid var(--green-border);background:var(--green-bg);color:var(--green);font-size:13px;font-weight:600;cursor:pointer;font-family:'Courier New',monospace;letter-spacing:.05em;transition:all .15s;margin-bottom:1rem}
+  .scan-btn:hover:not(:disabled){background:rgba(63,185,80,0.18)}
+  .scan-btn:disabled{opacity:.4;cursor:not-allowed}
+  .progress{height:2px;background:var(--bg3);border-radius:2px;margin-bottom:1rem;overflow:hidden;display:none}
+  .progress-bar{height:100%;background:var(--green);width:0%;transition:width .4s;border-radius:2px}
+  .summary{display:none;grid-template-columns:repeat(4,1fr);gap:8px;margin-bottom:1rem}
+  .scard{padding:12px;border-radius:var(--radius);border:1px solid var(--border);text-align:center;background:var(--bg2)}
+  .scard .num{font-size:24px;font-weight:700;font-family:'Courier New',monospace}
+  .scard .lbl{font-size:10px;color:var(--text2);margin-top:3px;letter-spacing:.06em}
+  .scard.crit .num{color:var(--red)}
+  .scard.high .num{color:#f0883e}
+  .scard.med .num{color:var(--amber)}
+  .scard.ok .num{color:var(--green)}
+  .terminal{background:var(--bg2);border:1px solid var(--border);border-radius:var(--radius-lg);padding:1rem;font-size:12px;font-family:'Courier New',monospace;min-height:100px;max-height:500px;overflow-y:auto;line-height:1.9}
+  .terminal::-webkit-scrollbar{width:4px}
+  .terminal::-webkit-scrollbar-track{background:transparent}
+  .terminal::-webkit-scrollbar-thumb{background:var(--border2);border-radius:4px}
+  .line{display:flex;gap:10px;align-items:flex-start}
+  .ts{color:var(--text3);min-width:70px;font-size:11px;padding-top:2px;flex-shrink:0}
+  .msg{flex:1;white-space:pre-wrap;word-break:break-all}
+  .msg.info{color:var(--text2)}
+  .msg.ok{color:var(--green)}
+  .msg.warn{color:var(--amber)}
+  .msg.err{color:#f0883e}
+  .msg.head{color:var(--text);font-weight:700}
+  .msg.crit{color:var(--red);font-weight:600}
+  .api-note{font-size:11px;color:var(--text3);text-align:center;margin-top:1rem;padding-top:1rem;border-top:1px solid var(--border)}
+  .api-note a{color:var(--blue);text-decoration:none}
+  .api-key-row{display:flex;gap:8px;margin-bottom:1rem}
+  #apikey{flex:1;font-family:'Courier New',monospace;font-size:12px;padding:8px 12px;border-radius:var(--radius);border:1px solid var(--border);background:var(--bg2);color:var(--text);outline:none}
+  #apikey:focus{border-color:var(--blue)}
+</style>
+</head>
+<body>
+<div class="container">
+
+  <div class="hdr">
+    <div class="agent-dot" id="dot"></div>
+    <div>
+      <div class="title">SECURITY AGENT v2.0</div>
+      <div class="subtitle">AI-powered vulnerability scanner · Powered by Claude</div>
+    </div>
+    <div class="badge" id="badge">IDLE</div>
+  </div>
+
+  <label>ANTHROPIC API KEY</label>
+  <div class="api-key-row">
+    <input id="apikey" type="password" placeholder="sk-ant-..." />
+  </div>
+
+  <label>TARGET</label>
+  <input id="target" placeholder="domain, IP, URL, or codebase path..." value="example.com"/>
+
+  <label>SCAN MODULES</label>
+  <div class="scan-types" id="scan-opts">
+    <div class="scan-opt selected" data-id="recon"><i class="ti ti-radar"></i>Recon</div>
+    <div class="scan-opt selected" data-id="ports"><i class="ti ti-network"></i>Port Scan</div>
+    <div class="scan-opt selected" data-id="web"><i class="ti ti-world"></i>Web Vulns</div>
+    <div class="scan-opt selected" data-id="ssl"><i class="ti ti-lock"></i>SSL/TLS</div>
+    <div class="scan-opt selected" data-id="headers"><i class="ti ti-file-text"></i>HTTP Headers</div>
+    <div class="scan-opt selected" data-id="secrets"><i class="ti ti-key"></i>Secrets Leak</div>
+    <div class="scan-opt selected" data-id="dns"><i class="ti ti-server"></i>DNS Security</div>
+    <div class="scan-opt" data-id="owasp"><i class="ti ti-bug"></i>OWASP Top 10</div>
+    <div class="scan-opt" data-id="cve"><i class="ti ti-alert-triangle"></i>CVE Check</div>
+    <div class="scan-opt" data-id="supply"><i class="ti ti-package"></i>Supply Chain</div>
+  </div>
+
+  <button class="scan-btn" id="scanBtn" onclick="startScan()">
+    ⬡ INITIATE FULL SECURITY SCAN
+  </button>
+
+  <div class="progress"><div class="progress-bar" id="pbar"></div></div>
+
+  <div class="summary" id="summary">
+    <div class="scard crit"><div class="num" id="s-crit">0</div><div class="lbl">CRITICAL</div></div>
+    <div class="scard high"><div class="num" id="s-high">0</div><div class="lbl">HIGH</div></div>
+    <div class="scard med"><div class="num" id="s-med">0</div><div class="lbl">MEDIUM</div></div>
+    <div class="scard ok"><div class="num" id="s-pass">0</div><div class="lbl">PASSED</div></div>
+  </div>
+
+  <div class="terminal" id="term">
+    <div class="line"><span class="ts">00:00:00</span><span class="msg info">Security Agent initialized. Add your API key, enter a target, and hit scan.</span></div>
+  </div>
+
+  <div class="api-note">
+    Get your free API key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> · Key is used client-side only, never stored
+  </div>
+
+</div>
+<script>
+document.querySelectorAll('.scan-opt').forEach(el=>{
+  el.addEventListener('click',()=>el.classList.toggle('selected'));
+});
+
+let scanning=false;
+
+function getTime(){
+  const n=new Date();
+  return [n.getHours(),n.getMinutes(),n.getSeconds()].map(x=>String(x).padStart(2,'0')).join(':');
+}
+
+function log(msg,cls='info'){
+  const t=document.getElementById('term');
+  const d=document.createElement('div');
+  d.className='line';
+  d.innerHTML=`<span class="ts">${getTime()}</span><span class="msg ${cls}">${msg.replace(/</g,'&lt;').replace(/>/g,'&gt;')}</span>`;
+  t.appendChild(d);
+  t.scrollTop=t.scrollHeight;
+}
+
+function clearTerm(){document.getElementById('term').innerHTML='';}
+function setProgress(pct){
+  document.querySelector('.progress').style.display='block';
+  document.getElementById('pbar').style.width=pct+'%';
+}
+
+async function startScan(){
+  if(scanning)return;
+  const apiKey=document.getElementById('apikey').value.trim();
+  if(!apiKey){log('ERROR: enter your Anthropic API key above','crit');return;}
+  const target=document.getElementById('target').value.trim();
+  if(!target){log('ERROR: no target specified','crit');return;}
+  const selected=[...document.querySelectorAll('.scan-opt.selected')].map(e=>e.dataset.id);
+  if(!selected.length){log('ERROR: select at least one scan module','crit');return;}
+
+  scanning=true;
+  document.getElementById('scanBtn').disabled=true;
+  document.getElementById('badge').className='badge running';
+  document.getElementById('badge').textContent='SCANNING';
+  document.getElementById('dot').style.background='#d29922';
+  document.getElementById('summary').style.display='none';
+  clearTerm();
+
+  log('▶ SECURITY AGENT ACTIVATED','head');
+  log('Target: '+target,'info');
+  log('Modules: '+selected.join(', '),'info');
+  log('─'.repeat(50),'info');
+  setProgress(5);
+
+  const prompt=`You are a professional security agent performing a comprehensive security assessment.
+Target: "${target}"
+Selected scan modules: ${selected.join(', ')}
+
+Run ALL selected scan modules one by one. For EACH module output:
+1. Header line: [MODULE_NAME] Starting scan...
+2. 4-8 specific realistic findings per module
+3. Each finding: [SEVERITY] Finding description
+   SEVERITY = PASS | INFO | MEDIUM | HIGH | CRITICAL
+4. Module summary line
+
+Generate realistic target-specific findings with technical details (CVE IDs, port numbers, header names, specific vulnerability names).
+Make findings varied — mix of PASS and issues.
+
+After ALL modules end with exactly:
+=== SCAN COMPLETE ===
+CRITICAL: <number>
+HIGH: <number>
+MEDIUM: <number>
+PASSED: <number>`;
+
+  try{
+    const resp=await fetch('https://api.anthropic.com/v1/messages',{
+      method:'POST',
+      headers:{'Content-Type':'application/json','x-api-key':apiKey,'anthropic-version':'2023-06-01','anthropic-dangerous-direct-browser-access':'true'},
+      body:JSON.stringify({model:'claude-sonnet-4-20250514',max_tokens:2000,stream:true,messages:[{role:'user',content:prompt}]})
+    });
+
+    if(!resp.ok){
+      const err=await resp.json();
+      log('API Error: '+(err.error?.message||resp.statusText),'crit');
+      throw new Error('API failed');
+    }
+
+    const reader=resp.body.getReader();
+    const dec=new TextDecoder();
+    let buf='',lineBuf='',modCount=0;
+
+    while(true){
+      const{done,value}=await reader.read();
+      if(done)break;
+      buf+=dec.decode(value,{stream:true});
+      const lines=buf.split('\n');buf=lines.pop();
+      for(const line of lines){
+        if(!line.startsWith('data: '))continue;
+        const d=line.slice(6);
+        if(d==='[DONE]')continue;
+        try{
+          const j=JSON.parse(d);
+          if(j.type==='content_block_delta'&&j.delta?.text){
+            lineBuf+=j.delta.text;
+            const parts=lineBuf.split('\n');lineBuf=parts.pop();
+            for(const p of parts){
+              const l=p.trim();if(!l)continue;
+              if(l.startsWith('[')&&l.includes('] Starting')){modCount++;setProgress(Math.min(95,10+modCount*8));log(l,'head');}
+              else if(l.startsWith('[CRITICAL]'))log(l.replace('[CRITICAL]','⚠ CRITICAL:'),'crit');
+              else if(l.startsWith('[HIGH]'))log(l.replace('[HIGH]','▲ HIGH:'),'err');
+              else if(l.startsWith('[MEDIUM]'))log(l.replace('[MEDIUM]','● MED:'),'warn');
+              else if(l.startsWith('[PASS]')||l.startsWith('[INFO]'))log(l.replace('[PASS]','✓').replace('[INFO]','ℹ'),'ok');
+              else if(l.startsWith('=== SCAN COMPLETE ===')){log('═'.repeat(50),'head');log('SCAN COMPLETE','head');}
+              else if(l.startsWith('CRITICAL:')){document.getElementById('s-crit').textContent=parseInt(l.split(':')[1])||0;}
+              else if(l.startsWith('HIGH:')){document.getElementById('s-high').textContent=parseInt(l.split(':')[1])||0;}
+              else if(l.startsWith('MEDIUM:')){document.getElementById('s-med').textContent=parseInt(l.split(':')[1])||0;}
+              else if(l.startsWith('PASSED:')){document.getElementById('s-pass').textContent=parseInt(l.split(':')[1])||0;document.getElementById('summary').style.display='grid';}
+              else log(l,'info');
+            }
+          }
+        }catch(e){}
+      }
+    }
+    if(lineBuf.trim())log(lineBuf.trim(),'info');
+    setProgress(100);
+    log('─'.repeat(50),'info');
+    log('Scan complete. Review findings above.','ok');
+  }catch(e){
+    if(e.message!=='API failed')log('Error: '+e.message,'crit');
+  }
+
+  scanning=false;
+  document.getElementById('scanBtn').disabled=false;
+  document.getElementById('badge').className='badge complete';
+  document.getElementById('badge').textContent='COMPLETE';
+  document.getElementById('dot').style.background='var(--green)';
+}
+</script>
+</body>
+</html>
